@@ -27,8 +27,8 @@ class ModuleInterface:
         artist = ', '.join(track_info.artists)
         album = track_info.album
         duration = track_info.duration
-        if not title or not artist or not album or not duration:
-            raise self.lrclib.exception("Track information must include title, artist, album, and duration.")
+        if not title or not artist:
+            return []
 
         result = self.lrclib.get_lyrics(title, artist, album, duration)
         if not result:

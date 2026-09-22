@@ -1,3 +1,4 @@
+import time
 from typing import Optional
 import requests
 
@@ -29,23 +30,25 @@ class LRCLib:
 
         return response.json()
 
-    def get_lyrics(self, title: str, artist: str, album: str, duration: int) -> Optional[str]:
+    def get_lyrics(self, title: str, artist: str, album: str, duration: int | None) -> str | None:
         """Get lyrics for a specific track."""
         params = {
             'track_name': title,
             'artist_name': artist,
-            'album_name': album,
-            'duration': duration
+            'album_name': album
         }
+        if duration is not None:
+            params['duration'] = str(duration)
 
-        response = requests.get(f'{self.base_url}/get-cached', headers=self.headers, params=params)
-        if response.status_code == 404:
-            # If not found, try the uncached endpoint
-            self.printer(f'Searching for lyrics from external sources...')
+        while True:
             response = requests.get(f'{self.base_url}/get', headers=self.headers, params=params)
-        if response.status_code == 404:
-            return None
-        elif response.status_code != 200:
-            raise self.exception(f'Error getting lyrics: {response.text}')
+            if response.status_code == 404:
+                return None
+            elif response.status_code == 429 or response.status_code == 503:
+                self.printer('Rate limit exceeded. Retrying...')
+                time.sleep(int(response.headers['Retry-After']) if 'Retry-After' in response.headers else 5)
+            elif response.status_code != 200:
+                raise self.exception(f'Error getting lyrics: {response.text}')
+            break
 
         return response.json()
